@@ -1,0 +1,10 @@
+{
+  "environment": "qa",
+  "apiGatewayUrl": "https://3cjau4jg4i.execute-api.us-east-1.amazonaws.com",
+  "capturedAt": "2026-11-28T06:21:28.9027110-05:00",
+  "services": {
+    "discovery-service": "496534461995.dkr.ecr.us-east-1.amazonaws.com/nyxos/discovery-service:e887276",
+    "identity-service": "496534461995.dkr.ecr.us-east-1.amazonaws.com/nyxos/identity-service:d8ebee7",
+    "ticketing-service": "496534461995.dkr.ecr.us-east-1.amazonaws.com/nyxos/ticketing-service:bffb1a9"
+  }
+}

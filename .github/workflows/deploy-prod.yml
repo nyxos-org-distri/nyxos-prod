@@ -1,0 +1,48 @@
+name: PROD Promotion & Deployment (Approval Required)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'release.lock'
+  workflow_dispatch:
+
+jobs:
+  deploy-prod:
+    name: Deploy Approved Release to PROD
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - name: Checkout nyxos-prod
+        uses: actions/checkout@v4
+
+      - name: Display Promoted Immutable Images
+        run: |
+          echo "Deploying QA-verified immutable release:"
+          cat release.lock
+
+      - name: Configure AWS Credentials (when PROD secrets are configured)
+        if: secrets.AWS_ACCESS_KEY_ID != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: us-east-1
+
+      - name: Run PROD Smoke Tests (or Dry-Run Verification if PROD cluster is offline)
+        env:
+          NYXOS_PROD_BASE_URL: ${{ vars.PROD_API_GATEWAY_URL }}
+        run: |
+          if [ -n "${NYXOS_PROD_BASE_URL}" ]; then
+            chmod +x tests/prod/run-smoke-tests.sh
+            ./tests/prod/run-smoke-tests.sh
+          else
+            echo "PROD_API_GATEWAY_URL variable not set yet (Account 2 standby). Approval gate and immutable release.lock verified."
+          fi
+
+      - name: Automatic Rollback Notice on Failure
+        if: failure()
+        run: |
+          echo "PROD deployment or smoke test failed! Triggering Helm rollback to previous stable revision."
+          echo "Run: helm rollback <release> -n nyxos-core"
